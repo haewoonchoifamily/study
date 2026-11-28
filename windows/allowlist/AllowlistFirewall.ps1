@@ -68,11 +68,17 @@ function Test-AllowlistOn {
     return ((Get-NetFirewallRule -DisplayName "$Prefix*" -ErrorAction SilentlyContinue | Measure-Object).Count -gt 0)
 }
 
-function Toggle-Allowlist {
-    $state = if (Test-AllowlistOn) { '켜짐 (허용목록 적용 중)' } else { '꺼짐 (모든 앱/사이트 허용)' }
+function Show-Menu {
+    $state = if (Test-AllowlistOn) { '허용목록 적용 중 (지정한 앱/사이트만 가능)' } else { '전체 허용 (모든 앱/사이트 가능)' }
     Write-Host "현재 상태: $state" -ForegroundColor Cyan
+    Write-Host ' 1. 허용목록 적용 (지정한 앱/사이트만 사용)'
+    Write-Host ' 2. 전체 허용 (모든 앱/사이트 다시 사용)'
+    Write-Host ' 3. 취소'
+    $choice = Read-Host '선택'
+    if (-not $choice -or $choice -eq '3') { return }
+    if ($choice -notin '1', '2') { Write-Host '잘못된 선택입니다.' -ForegroundColor Red; return }
     if (-not (Test-Password)) { Write-Host '비밀번호가 맞지 않습니다.' -ForegroundColor Red; return }
-    if (Test-AllowlistOn) { Restore-Original } else { Apply-Allowlist }
+    if ($choice -eq '1') { Apply-Allowlist } else { Restore-Original }
 }
 
 function Remove-AllowlistRules {
@@ -165,7 +171,7 @@ function Restore-Original {
 }
 
 switch ($Action) {
-    'Toggle'  { Toggle-Allowlist }
+    'Toggle'  { Show-Menu }
     'Apply'   { Apply-Allowlist }
     'Restore' { Restore-Original }
 }
