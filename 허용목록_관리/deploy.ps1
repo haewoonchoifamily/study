@@ -1,4 +1,4 @@
-# 본인 PC에서 Cloudflare Worker(allowlist-admin)를 배포하는 스크립트
+﻿# 본인 PC에서 Cloudflare Worker(allowlist-admin)를 배포하는 스크립트
 # 사용법 (PowerShell, 이 폴더에서):
 #   powershell -ExecutionPolicy Bypass -File .\deploy.ps1
 # 사전 조건: Node.js 설치, `npx wrangler login` 완료

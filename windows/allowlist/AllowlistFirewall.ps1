@@ -1,4 +1,4 @@
-#Requires -RunAsAdministrator
+﻿#Requires -RunAsAdministrator
 <#
 .SYNOPSIS
   Windows 허용목록 방화벽: 지정한 앱만 실행 가능하고, 지정한 사이트(IP)로만 접속되게 합니다.
