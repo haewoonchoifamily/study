@@ -41,8 +41,12 @@ $AllowedApps = @(
 
 # 허용할 사이트: 도메인 (하위 도메인은 따로 적어야 합니다)
 $AllowedSites = @(
-    'example.com'
-    'www.example.com'
+    'notebooklm.google.com'
+    'accounts.google.com'
+    'ssl.gstatic.com'
+    'www.gstatic.com'
+    'fonts.googleapis.com'
+    'lh3.googleusercontent.com'
 )
 # ===============================================
 
