@@ -13,7 +13,8 @@
 
 .USAGE
   관리자 PowerShell에서 실행
-    .\AllowlistFirewall.ps1 -Action Apply     # 적용 또는 사이트 IP 갱신
+    .\AllowlistFirewall.ps1                   # 토글: 비밀번호 입력 후 켜기/끄기
+    .\AllowlistFirewall.ps1 -Action Apply     # 적용 또는 사이트 IP 갱신 (비밀번호 없음, 자동 갱신용)
     .\AllowlistFirewall.ps1 -Action Restore   # 원래 상태로 복구
 
   1시간마다 자동 갱신 (관리자 CMD):
@@ -27,8 +28,8 @@
   - VPN, IPv6 전환, 앱 자체 프록시 등은 규칙에 따라 차단/우회될 수 있습니다. 필요하면 테스트 후 조정하세요.
 #>
 param(
-    [ValidateSet('Apply', 'Restore')]
-    [string]$Action = 'Apply'
+    [ValidateSet('Toggle', 'Apply', 'Restore')]
+    [string]$Action = 'Toggle'
 )
 
 # ============== 설정 (여기만 수정) ==============
@@ -48,6 +49,31 @@ $AllowedSites = @(
 $Prefix     = 'AL-'
 $BackupFile = Join-Path $PSScriptRoot 'allowlist-backup.json'
 $WebPorts   = @(80, 443)
+
+# 토글(켜기/끄기) 비밀번호의 SHA-256 해시. 비밀번호를 바꾸려면 아래 명령으로 해시를 만들어 교체하세요.
+#   [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes('새비밀번호'))).Replace('-','').ToLower()
+$PasswordHash = '020b814ff057ea78192256d388d9a9d02a04484b90c9158ecbd31e86498581f6'
+
+function Test-Password {
+    $sec = Read-Host '비밀번호' -AsSecureString
+    $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec)
+    try { $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr) }
+    finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    $hex = [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($plain))).Replace('-', '').ToLower()
+    return ($hex -eq $PasswordHash)
+}
+
+function Test-AllowlistOn {
+    return ((Get-NetFirewallRule -DisplayName "$Prefix*" -ErrorAction SilentlyContinue | Measure-Object).Count -gt 0)
+}
+
+function Toggle-Allowlist {
+    $state = if (Test-AllowlistOn) { '켜짐 (허용목록 적용 중)' } else { '꺼짐 (모든 앱/사이트 허용)' }
+    Write-Host "현재 상태: $state" -ForegroundColor Cyan
+    if (-not (Test-Password)) { Write-Host '비밀번호가 맞지 않습니다.' -ForegroundColor Red; return }
+    if (Test-AllowlistOn) { Restore-Original } else { Apply-Allowlist }
+}
 
 function Remove-AllowlistRules {
     Get-NetFirewallRule -DisplayName "$Prefix*" -ErrorAction SilentlyContinue | Remove-NetFirewallRule
@@ -139,6 +165,7 @@ function Restore-Original {
 }
 
 switch ($Action) {
+    'Toggle'  { Toggle-Allowlist }
     'Apply'   { Apply-Allowlist }
     'Restore' { Restore-Original }
 }
