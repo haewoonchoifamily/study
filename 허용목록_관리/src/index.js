@@ -16,19 +16,6 @@ function json(data, status = 200) {
   });
 }
 
-function safeEqual(a, b) {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
-function authorized(request, env) {
-  const header = request.headers.get('authorization') || '';
-  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
-  return Boolean(env.ADMIN_TOKEN) && safeEqual(token, env.ADMIN_TOKEN);
-}
-
 // 도메인 입력을 정리: "https://www.Example.com/path" -> "www.example.com"
 function normalizeSite(raw) {
   let s = String(raw).trim().toLowerCase();
@@ -93,12 +80,8 @@ const PAGE = `<!doctype html>
 <main>
   <h1>허용 앱 · 허용 사이트 관리</h1>
 
-  <div class="card">
-    <label for="token">관리자 토큰</label>
-    <input id="token" type="password" autocomplete="off" placeholder="ADMIN_TOKEN 값 입력">
-    <div class="row">
-      <button class="ghost" id="load">불러오기</button>
-    </div>
+  <div class="row" style="margin:0 0 14px">
+    <button class="ghost" id="load">불러오기</button>
   </div>
 
   <div class="card">
@@ -118,18 +101,13 @@ const PAGE = `<!doctype html>
 </main>
 <script>
   const $ = (id) => document.getElementById(id);
-  const tokenInput = $('token');
-  try { tokenInput.value = sessionStorage.getItem('adminToken') || ''; } catch (e) {}
-
   const lines = (text) => text.split('\\n').map((s) => s.trim()).filter(Boolean);
   const say = (msg) => { $('status').textContent = msg; };
 
   async function api(method, body) {
-    const token = tokenInput.value.trim();
-    try { sessionStorage.setItem('adminToken', token); } catch (e) {}
     const res = await fetch('/api/allowlist', {
       method,
-      headers: { 'authorization': 'Bearer ' + token, 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json' },
       body: body ? JSON.stringify(body) : undefined,
     });
     const data = await res.json().catch(() => ({}));
@@ -171,7 +149,6 @@ export default {
     }
 
     if (url.pathname !== '/api/allowlist') return json({ error: 'not found' }, 404);
-    if (!authorized(request, env)) return json({ error: '인증이 필요합니다.' }, 401);
 
     if (request.method === 'GET') {
       const data = await env.ALLOWLIST.get(KEY, 'json');

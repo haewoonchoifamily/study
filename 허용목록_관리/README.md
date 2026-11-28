@@ -1,12 +1,12 @@
 # 허용 앱 · 허용 사이트 관리 (Cloudflare Worker)
 
 `windows/allowlist/AllowlistFirewall.ps1`에서 쓸 허용 앱·허용 사이트 목록을 웹에서 관리하는 Worker입니다.
-목록은 Workers KV에 저장되고, 모든 API 호출에는 관리자 토큰(`ADMIN_TOKEN`)이 필요합니다.
+목록은 Workers KV에 저장됩니다. **인증이 없으므로 Worker 주소를 아는 사람은 누구나 목록을 바꿀 수 있습니다. 주소를 외부에 공유하지 마세요.**
 
 ## 구성
 - `GET /` : 관리 페이지
-- `GET /api/allowlist` : 목록 조회 (`Authorization: Bearer <ADMIN_TOKEN>`)
-- `PUT /api/allowlist` : 목록 저장 `{"apps": [...], "sites": [...]}` (같은 토큰 필요)
+- `GET /api/allowlist` : 목록 조회
+- `PUT /api/allowlist` : 목록 저장 `{"apps": [...], "sites": [...]}`
 
 ## 배포 순서
 ```bash
@@ -17,7 +17,6 @@ wrangler login                     # 또는 CLOUDFLARE_API_TOKEN 환경변수 �
 wrangler kv namespace create ALLOWLIST
 # 출력된 id를 wrangler.jsonc 의 REPLACE_WITH_KV_NAMESPACE_ID 에 넣기
 
-wrangler secret put ADMIN_TOKEN    # 길고 무작위인 값 입력
 wrangler deploy
 ```
 
@@ -27,4 +26,4 @@ wrangler deploy
 
 ## 참고
 - 목록 저장 후 PC에서는 `AllowlistFirewall.ps1 -Action Apply`를 다시 실행해야 방화벽에 반영됩니다.
-- 관리자 토큰이 유출되면 `wrangler secret put ADMIN_TOKEN`으로 즉시 바꾸세요.
+- 인증을 다시 넣고 싶으면 `ADMIN_TOKEN` 검사를 추가하거나 Cloudflare Access로 보호하세요.

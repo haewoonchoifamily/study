@@ -25,11 +25,7 @@ if ((Get-Content $configPath -Raw) -match $placeholder) {
     Write-Host '== 2. KV id 이미 설정됨 (생성 건너뜀)' -ForegroundColor Yellow
 }
 
-Write-Host '== 3. 관리자 토큰(ADMIN_TOKEN) 등록 - 값을 입력하세요' -ForegroundColor Cyan
-npx wrangler secret put ADMIN_TOKEN
-if ($LASTEXITCODE -ne 0) { throw 'ADMIN_TOKEN 등록에 실패했습니다.' }
-
-Write-Host '== 4. 배포' -ForegroundColor Cyan
+Write-Host '== 3. 배포' -ForegroundColor Cyan
 npx wrangler deploy
 if ($LASTEXITCODE -ne 0) { throw '배포에 실패했습니다.' }
 
