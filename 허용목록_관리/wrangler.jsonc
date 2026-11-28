@@ -1,0 +1,11 @@
+{
+  "name": "allowlist-admin",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "kv_namespaces": [
+    // 배포 전에 `npx wrangler kv namespace create ALLOWLIST` 로 만든 id를 넣으세요.
+    { "binding": "ALLOWLIST", "id": "REPLACE_WITH_KV_NAMESPACE_ID" }
+  ]
+  // 관리자 토큰은 코드에 넣지 말고 아래 명령으로 등록합니다.
+  //   npx wrangler secret put ADMIN_TOKEN
+}
