@@ -126,10 +126,7 @@ function Apply-Allowlist {
         Disable-NetFirewallRule -Name $backup.DisabledRules -ErrorAction SilentlyContinue
     }
 
-    # 기본 정책: 아웃바운드 차단
-    Set-NetFirewallProfile -Profile Domain, Private, Public -DefaultOutboundAction Block
-
-    # 이전 허용목록 규칙 제거 후 재생성 (IP 갱신)
+    # 이전 허용목록 규칙 제거 후 재생성 (IP 갱신). 규칙을 모두 만든 뒤에 차단을 켭니다.
     Remove-AllowlistRules
     $siteIps = Get-SiteAddresses
     $dnsServers = @((Get-DnsClientServerAddress -AddressFamily IPv4, IPv6).ServerAddresses | Sort-Object -Unique)
@@ -152,6 +149,9 @@ function Apply-Allowlist {
         New-NetFirewallRule -DisplayName "$name-UDP" -Direction Outbound -Action Allow -Program $app `
             -Protocol UDP -RemotePort 443 -RemoteAddress $siteIps | Out-Null
     }
+
+    # 모든 허용 규칙이 만들어진 뒤에만 기본 정책을 차단으로 바꿉니다.
+    Set-NetFirewallProfile -Profile Domain, Private, Public -DefaultOutboundAction Block
 
     Write-Host "적용 완료. 앱 $($AllowedApps.Count)개, 사이트 IP $($siteIps.Count)개" -ForegroundColor Green
 }
