@@ -81,7 +81,6 @@
   .te .li b{color:var(--accent);min-width:56px;font-size:12px}
   .te .li span{flex:1}
   .mv{display:flex;gap:2px;padding-top:1px}.mv button{width:22px;height:24px;border:1px solid var(--line);background:#fff;border-radius:5px;cursor:pointer;font-size:11px;line-height:1;color:#37455c;padding:0}.mv button:hover:not(:disabled){background:#e8eef7}.mv button:disabled{opacity:.3;cursor:default}
-  .te .li .mv{flex:none}
   .sf{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line)}
   .sf label{min-width:150px;font-weight:700;font-size:13.5px}
   #setPanel{display:none;margin-bottom:12px}
@@ -1056,13 +1055,7 @@ function deptEditor(k){
       const b=document.createElement('b'); b.textContent=SECN[x.s]; const sp=document.createElement('span'); sp.textContent=x.t;
       const ed=document.createElement('button'); ed.className='btn'; ed.textContent='수정'; ed.onclick=()=>{editSt={k,i};deptRender();};
       const rm=document.createElement('button'); rm.className='btn'; rm.textContent='삭제'; rm.onclick=()=>save((textCache[k]||[]).filter((_,j)=>j!==i));
-      const mv=document.createElement('div'); mv.className='mv';
-      const sib=d=>{ for(let j=i+d;j>=0&&j<(textCache[k]||[]).length;j+=d) if(textCache[k][j].s===x.s) return j; return -1; };
-      const mvTo=d=>{ const j=sib(d); if(j<0) return; const list=(textCache[k]||[]).slice(); [list[i],list[j]]=[list[j],list[i]]; save(list); };
-      const ub=document.createElement('button'); ub.type='button'; ub.textContent='▲'; ub.title='위로'; ub.disabled=sib(-1)<0; ub.onclick=()=>mvTo(-1);
-      const db=document.createElement('button'); db.type='button'; db.textContent='▼'; db.title='아래로'; db.disabled=sib(1)<0; db.onclick=()=>mvTo(1);
-      mv.append(ub,db);
-      li.append(mv,b,sp,ed,rm);
+      li.append(b,sp,ed,rm);
     }
     box.append(li);
   });
