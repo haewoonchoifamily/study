@@ -634,9 +634,11 @@ function applyRemote(doc){
   const isNew=doc.docId!==docId;
   docId=doc.docId; rev=doc.rev; fileName=doc.fileName; hasFile=!!doc.hasFile;
   if(isNew||items.length!==doc.items.length){
-    items=doc.items; $('drop').style.display='none'; $('work').style.display='block'; buildRows();
+    items=yearFix(doc.items); $('drop').style.display='none'; $('work').style.display='block'; buildRows();
   } else {
-    doc.items.forEach((s,i)=>{items[i].del=s.del;items[i].star=false;const a=$('del'+i);if(a){a.checked=s.del;}});
+    yearFix(doc.items);
+    if(doc.items.some((s,i)=>s.text!==items[i].text||s.dept!==items[i].dept)){ items=doc.items; const sc=$('rows').scrollTop; buildRows(); $('rows').scrollTop=sc; }   /* 다른 사용자가 순서를 바꾼 경우 */
+    else doc.items.forEach((s,i)=>{items[i].del=s.del;items[i].star=false;const a=$('del'+i);if(a){a.checked=s.del;}});
   }
   $('fname').textContent=`${fileName} · ${items.length}줄 · 공용 저장 · 마지막 저장 ${whenText(doc.updatedAt)}`;
   const done=doc.stage==='done';
@@ -797,7 +799,7 @@ function localRestore(){
   try{
     const d=JSON.parse(localStorage.getItem(KEY)||'null');
     if(!d||!Array.isArray(d.items)||!d.items.length) return;
-    items=d.items; fileName=d.fileName||'';
+    items=yearFix(d.items); fileName=d.fileName||'';
     $('fname').textContent=`${fileName} · ${items.length}줄${d.savedAt?' · 마지막 저장 '+whenText(d.savedAt):''}`;
     $('drop').style.display='none'; $('work').style.display='block';
     buildRows(); showStage(d.stage==='done');
@@ -895,6 +897,12 @@ function withYear(t){
   if(!t||/^\s*\d{4}\s*\./.test(t)) return t||'';
   const r=parseRange(t); if(!r) return t;
   const y1=r[0].slice(0,4), y2=r[1].slice(0,4); return y1+'. '+(y1===y2?t:t.replace(/~\s*/,'~ '+y2+'. '));
+}
+function yearFix(list){
+  /* 연도 표시 이전에 만든 취합본의 일정 줄에도 연도를 붙인다(올린 한글 파일의 원문 줄은 그대로 둔다) */
+  (list||[]).forEach(it=>{ if(!it.fixed||it.ph!=null) return;
+    const m=/^((?:완료\s*및\s*진행|완료|진행|계획)\s*업무\s*[:：]\s*)(.+)$/.exec(it.text||''); if(m) it.text=m[1]+withYear(m[2]); });
+  return list;
 }
 function rangeSync(k){
   const sv=$('set'+k+'S').value, ev=$('set'+k+'E').value;
