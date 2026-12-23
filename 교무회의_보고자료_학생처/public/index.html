@@ -829,7 +829,7 @@ $('exportHwp').onclick=async()=>{
       let tr; try{ tr=await fetch('/api/template',{cache:'no-store'}); }catch(e){ tr=null; }
       if(!tr||!tr.ok||(tr.headers.get('content-type')||'').includes('json')) throw new Error('등록된 한글 템플릿이 없습니다. 「⚙ 설정」에서 최종 출력용 템플릿(.hwp)을 먼저 등록해 주세요.');
       const tpl=new Uint8Array(await tr.arrayBuffer()), grp=finalGroups(false);
-      await loadSettings(); grp.done=settings.doneRange; grp.plan=settings.planRange;
+      await loadSettings(); grp.done=withYear(settings.doneRange); grp.plan=withYear(settings.planRange);
       const r=await fillTemplate(tpl,grp);
       const base=(fileName||'보고서').replace(/\.hwp$/i,'');
       downloadBytes(r.bytes,base+'_최종.hwp');
@@ -890,6 +890,12 @@ function parseRange(t,now){
   const s=new Date(y,sm-1,sd); let e=new Date(y,em-1,ed); if(e<s) e=new Date(y+1,em-1,ed);
   return [ymd(s),ymd(e)];
 }
+function withYear(t){
+  /* 설정의 일정 문구(연도 없음)에 연도를 붙인다: 「2027. 1. 1.(금) ~ 31.(일)」, 해가 바뀌면 「2026. 12. 20.(일) ~ 2027. 1. 10.(일)」 */
+  if(!t||/^\s*\d{4}\s*\./.test(t)) return t||'';
+  const r=parseRange(t); if(!r) return t;
+  const y1=r[0].slice(0,4), y2=r[1].slice(0,4); return y1+'. '+(y1===y2?t:t.replace(/~\s*/,'~ '+y2+'. '));
+}
 function rangeSync(k){
   const sv=$('set'+k+'S').value, ev=$('set'+k+'E').value;
   if(sv&&ev&&ev<sv){ $('set'+k+'E').value=sv; }
@@ -897,7 +903,7 @@ function rangeSync(k){
   $('set'+k).value=t; $('pv'+k).textContent=t?'→ '+sv.split('-')[0]+'. '+t:'';   /* 미리보기에는 연도를 함께 표시 */
   updEx();
 }
-function updEx(){ const a=$('setDone').value, b=$('setPlan').value; $('setEx').textContent='출력 예) '+(a?'「완료 및 진행 업무: '+a+'」 ':'')+(b?'「계획업무: '+b+'」':''); }
+function updEx(){ const a=withYear($('setDone').value), b=withYear($('setPlan').value); $('setEx').textContent='출력 예) '+(a?'「완료 및 진행 업무: '+a+'」 ':'')+(b?'「계획업무: '+b+'」':''); }
 function rangeInit(k,text){
   const r=parseRange(text); $('set'+k+'S').value=r?r[0]:''; $('set'+k+'E').value=r?r[1]:'';
   if(r) rangeSync(k); else { $('set'+k).value=text||''; $('pv'+k).textContent=text?'→ '+text:''; updEx(); }
@@ -926,7 +932,7 @@ function schedRender(){
   }
   [['완료 및 진행업무',settings.doneRange,''],['계획업무',settings.planRange,'pl']].forEach(([l,v,c])=>{
     const d=document.createElement('div'); d.className='sc '+c;
-    const a=document.createElement('span'); a.textContent=l; const b=document.createElement('b'); b.textContent=v||'(설정에서 일정을 지정하세요)';
+    const a=document.createElement('span'); a.textContent=l; const b=document.createElement('b'); b.textContent=withYear(v)||'(설정에서 일정을 지정하세요)';
     d.append(a,b); box.append(d);
   });
 }
@@ -1092,8 +1098,8 @@ function mergeDepts(list,st){ /* list: [{k, lines, text:[{s,t}]}] 부서 순서 
   const num=(arr)=>arr.map(({k,x},i)=>({text:x.replace(/^([◆◈◇★☆\s]*)\d+\./,(_,a)=>a+(i+1)+'.'),dept:k,fixed:false}));
   const tl=(tail||[]).slice();
   const put=(re,label,val)=>{ if(!val) return; const t=label+': '+val, i=tl.findIndex(x=>re.test(x)); if(i>=0) tl[i]=t; else tl.push(t); };
-  put(/^(?:완료\s*및\s*진행|완료|진행)\s*업무\s*[:：]/,'완료 및 진행 업무',st.doneRange);
-  put(/^계획\s*업무\s*[:：]/,'계획업무',st.planRange);
+  put(/^(?:완료\s*및\s*진행|완료|진행)\s*업무\s*[:：]/,'완료 및 진행 업무',withYear(st.doneRange));
+  put(/^계획\s*업무\s*[:：]/,'계획업무',withYear(st.planRange));
   return [...(head||[]),hA,...num(A),hB,...num(B),...tl];
 }
 $('deptMerge').onclick=async()=>{
