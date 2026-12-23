@@ -1047,7 +1047,10 @@ function deptEditor(k){
   const go=()=>{ const t=inp.value.trim(); if(!t) return; save([...(textCache[k]||[]),{s:sel.value,t}]).then(()=>{ const i=document.querySelector(`.te[data-k="${k}"] input[type=text]`); if(i) i.focus(); }); };
   btn.onclick=go; inp.onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing){e.preventDefault();go();} };
   add.append(sel,inp,btn); box.append(add); box.dataset.k=k;
-  (textCache[k]||[]).forEach((x,i)=>{
+  /* 화면에는 「완료 및 진행업무」 항목 → 「계획업무」 항목 순서(각 구역 안에서는 입력 순서)로 보인다 */
+  const cur=textCache[k]||[];
+  const ord=[...cur.keys()].sort((a,b)=>(cur[a].s==='B')-(cur[b].s==='B')||a-b);
+  ord.forEach((i,pos)=>{ const x=cur[i];
     const li=document.createElement('div'); li.className='li';
     if(editSt&&editSt.k===k&&editSt.i===i){
       const sl=document.createElement('select'); sl.innerHTML='<option value="A">주요 완료 및 진행업무</option><option value="B">주요 계획업무</option>'; sl.value=x.s;
@@ -1063,10 +1066,12 @@ function deptEditor(k){
       const ed=document.createElement('button'); ed.className='btn'; ed.textContent='수정'; ed.onclick=()=>{editSt={k,i};deptRender();};
       const rm=document.createElement('button'); rm.className='btn'; rm.textContent='삭제'; rm.onclick=()=>save((textCache[k]||[]).filter((_,j)=>j!==i));
       const mv=document.createElement('div'); mv.className='mv';
-      const sib=d=>{ for(let j=i+d;j>=0&&j<(textCache[k]||[]).length;j+=d) if(textCache[k][j].s===x.s) return j; return -1; };
-      const mvTo=d=>{ const j=sib(d); if(j<0) return; const list=(textCache[k]||[]).slice(); [list[i],list[j]]=[list[j],list[i]]; save(list); };
-      const ub=document.createElement('button'); ub.type='button'; ub.textContent='▲'; ub.title='위로'; ub.disabled=sib(-1)<0; ub.onclick=()=>mvTo(-1);
-      const db=document.createElement('button'); db.type='button'; db.textContent='▼'; db.title='아래로'; db.disabled=sib(1)<0; db.onclick=()=>mvTo(1);
+      /* 맨 위·맨 아래 항목만 막고 나머지는 위아래로 이동. 구역 경계를 넘으면 그 구역(완료 및 진행 ↔ 계획)으로 옮겨진다 */
+      const mvTo=d=>{ const g=ord.map(n=>({...cur[n]})), q=pos+d; if(q<0||q>=g.length) return;
+        if(g[q].s===g[pos].s){ [g[pos],g[q]]=[g[q],g[pos]]; } else { g[pos].s=g[q].s; }
+        save(g); };
+      const ub=document.createElement('button'); ub.type='button'; ub.textContent='▲'; ub.title='위로'; ub.disabled=pos===0; ub.onclick=()=>mvTo(-1);
+      const db=document.createElement('button'); db.type='button'; db.textContent='▼'; db.title='아래로'; db.disabled=pos===ord.length-1; db.onclick=()=>mvTo(1);
       mv.append(ub,db);
       li.append(mv,b,sp,ed,rm);
     }
