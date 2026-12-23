@@ -865,9 +865,11 @@ function fmtRange(sv,ev){
   const sameM=da.getFullYear()===db.getFullYear()&&da.getMonth()===db.getMonth();
   return f(da,true)+' ~ '+f(db,!sameM);
 }
-function parseRange(t){
+function parseRange(t,now){
+  /* 일정 문구에는 연도가 없으므로, 시작일이 오늘과 가장 가까운 해(작년·올해·내년 중)로 해석한다 → 12월에 「1. 1.~31.」은 내년(2027)으로 읽힌다 */
   const m=/(\d+)\.\s*(\d+)\.\s*(?:\([^)]*\))?\s*~\s*(?:(\d+)\.\s*)?(\d+)\./.exec(t||''); if(!m) return null;
-  const y=new Date().getFullYear(), sm=+m[1], sd=+m[2], em=m[3]?+m[3]:sm, ed=+m[4];
+  const today=now||new Date(), y0=today.getFullYear(), sm=+m[1], sd=+m[2], em=m[3]?+m[3]:sm, ed=+m[4];
+  let y=y0, best=Infinity; [y0-1,y0,y0+1].forEach(yy=>{ const dd=Math.abs(new Date(yy,sm-1,sd)-today); if(dd<best){best=dd;y=yy;} });
   const s=new Date(y,sm-1,sd); let e=new Date(y,em-1,ed); if(e<s) e=new Date(y+1,em-1,ed);
   return [ymd(s),ymd(e)];
 }
@@ -875,7 +877,7 @@ function rangeSync(k){
   const sv=$('set'+k+'S').value, ev=$('set'+k+'E').value;
   if(sv&&ev&&ev<sv){ $('set'+k+'E').value=sv; }
   const t=fmtRange($('set'+k+'S').value,$('set'+k+'E').value);
-  $('set'+k).value=t; $('pv'+k).textContent=t?'→ '+t:'';
+  $('set'+k).value=t; $('pv'+k).textContent=t?'→ '+sv.split('-')[0]+'. '+t:'';   /* 미리보기에는 연도를 함께 표시 */
   updEx();
 }
 function updEx(){ const a=$('setDone').value, b=$('setPlan').value; $('setEx').textContent='출력 예) '+(a?'「완료 및 진행 업무: '+a+'」 ':'')+(b?'「계획업무: '+b+'」':''); }
