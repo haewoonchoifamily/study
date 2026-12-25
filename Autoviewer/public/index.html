@@ -253,7 +253,7 @@ button { cursor:pointer; }
   여기에 놓으면 이미지를 불러옵니다
 </div>
 <div id="boot" role="status">불러오는 중…</div>
-<button type="button" id="adm" class="btn small" hidden>관리자</button>
+<button type="button" id="adm" class="btn small" hidden>편집하기</button>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -732,10 +732,10 @@ window.addEventListener('drop', (e) => { if (!hasFiles(e)) return; e.preventDefa
 window.addEventListener('paste', (e) => { const it = [...(e.clipboardData?.items || [])].find((x) => x.kind === 'file' && /^image\//.test(x.type)); if (it) { e.preventDefault(); loadFile(it.getAsFile()); } });
 
 /* ---------- 공개(게시) / 방문자 보기 ---------- */
-const API = { code: '' };
-try { API.code = sessionStorage.getItem('viewer-admin') || ''; } catch {}
+const API = { admin: false };
+try { API.admin = sessionStorage.getItem('viewer-admin') === '1'; } catch {}
 const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r('__timeout'), ms))]);
-const api = (path, opts = {}) => { const h = new Headers(opts.headers || {}); if (API.code) h.set('Authorization', 'Bearer ' + API.code); return fetch('/api' + path, { ...opts, headers: h, cache: 'no-store' }); };
+const api = (path, opts = {}) => fetch('/api' + path, { ...opts, cache: 'no-store' });
 const errText = async (r) => { try { return (await r.json()).error || ('오류 ' + r.status); } catch { return '오류 ' + r.status; } };
 function applyConfig(cfg, im, url) {
   setImage(im, url, cfg.name || '이미지', cfg.outType === 'image/jpeg' ? 'image/jpeg' : 'image/png', false);
@@ -767,12 +767,8 @@ async function publish() {
   finally { btn.disabled = false; btn.textContent = '설정 완료·공개'; }
 }
 $('publish').addEventListener('click', publish);
-$('adm').addEventListener('click', async () => {
-  if (API.code) { try { sessionStorage.removeItem('viewer-admin'); } catch {} location.reload(); return; }
-  const code = window.prompt('관리자 암호를 입력하세요.'); if (!code) return;
-  API.code = code; const r = await api('/auth', { method: 'POST' });
-  if (!r.ok) { API.code = ''; toast(r.status === 401 ? '암호가 맞지 않습니다.' : '확인하지 못했어요. 잠시 뒤 다시 시도해 주세요.'); return; }
-  try { sessionStorage.setItem('viewer-admin', code); } catch {}
+$('adm').addEventListener('click', () => {
+  try { if (API.admin) sessionStorage.removeItem('viewer-admin'); else sessionStorage.setItem('viewer-admin', '1'); } catch {}
   location.reload();
 });
 async function boot() {
@@ -784,12 +780,11 @@ async function boot() {
   } catch {}
   if (!backend) return done();            // 서버가 없으면(파일로 직접 열기 등) 혼자 쓰는 편집기로 동작
   $('adm').hidden = false;
-  let admin = false;
-  if (API.code) { try { const r = await api('/auth', { method: 'POST' }); admin = r.ok; if (!admin && r.status === 401) { API.code = ''; try { sessionStorage.removeItem('viewer-admin'); } catch {} } } catch {} }
-  $('adm').textContent = admin ? '관리자 로그아웃' : '관리자';
+  const admin = API.admin;
+  $('adm').textContent = admin ? '편집 끝내기' : '편집하기';
   if (admin) $('publish').hidden = false; else { S.guest = true; document.body.classList.add('guest'); }
   if (!cfg || !cfg.assetId) {
-    if (!admin) $('boot').innerHTML = '아직 공개된 이미지가 없어요.<br>관리자가 설정을 완료하면 여기에서 볼 수 있어요.';
+    if (!admin) $('boot').innerHTML = '아직 공개된 이미지가 없어요.<br>왼쪽 아래 ‘편집하기’에서 이미지를 올려 공개할 수 있어요.';
     else done();
     return;
   }

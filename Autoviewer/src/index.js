@@ -1,12 +1,10 @@
 // 이미지 섹션 뷰어 — 공개 설정 저장용 Worker
 // GET  /api/config          공개 중인 설정 (누구나)
 // GET  /api/image/:id       공개 중인 이미지 (누구나)
-// POST /api/auth            관리자 암호 확인
-// POST /api/image           이미지 올리기 (관리자)
-// PUT  /api/config          섹션 설정 공개 (관리자)
-// 관리자 암호: Worker 비밀값 ADMIN_CODE (없으면 기본값 DEFAULT_ADMIN_CODE)
+// POST /api/image           이미지 올리기 
+// PUT  /api/config          섹션 설정 공개
+// 암호 없음: 주소를 아는 누구나 올리기·공개를 할 수 있습니다.
 
-const DEFAULT_ADMIN_CODE = "dgprof";
 const MAX_IMAGE_BYTES = 24 * 1024 * 1024; // KV 값 한도(25MiB) 안쪽
 const MAX_CUTS = 299;
 const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
@@ -18,21 +16,6 @@ const json = (data, status = 200, extra = {}) =>
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extra },
   });
 const fail = (status, error) => json({ error }, status);
-
-async function digest(s) {
-  return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
-}
-async function safeEqual(a, b) {
-  const [x, y] = await Promise.all([digest(a), digest(b)]);
-  let d = 0;
-  for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i];
-  return d === 0;
-}
-async function isAdmin(req, env) {
-  const m = /^Bearer (.+)$/.exec(req.headers.get("authorization") || "");
-  if (!m) return false;
-  return safeEqual(m[1], env.ADMIN_CODE || DEFAULT_ADMIN_CODE);
-}
 
 const nums = (a, max) =>
   Array.isArray(a) && a.length <= MAX_CUTS && a.every((n) => Number.isFinite(n) && n > 0 && n < max)
@@ -61,12 +44,7 @@ export default {
       });
     }
 
-    if (path === "/api/auth" && req.method === "POST") {
-      return (await isAdmin(req, env)) ? json({ ok: true }) : fail(401, "암호가 맞지 않습니다.");
-    }
-
     if (path === "/api/image" && req.method === "POST") {
-      if (!(await isAdmin(req, env))) return fail(401, "암호가 맞지 않습니다.");
       const type = (req.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
       if (!IMAGE_TYPES.has(type)) return fail(415, "PNG, JPG, WebP, GIF 이미지만 올릴 수 있어요.");
       const len = Number(req.headers.get("content-length") || 0);
@@ -80,7 +58,6 @@ export default {
     }
 
     if (path === "/api/config" && req.method === "PUT") {
-      if (!(await isAdmin(req, env))) return fail(401, "암호가 맞지 않습니다.");
       let b;
       try { b = await req.json(); } catch { return fail(400, "올바른 요청이 아닙니다."); }
       if (!b || typeof b.assetId !== "string" || !ID_RE.test(b.assetId)) return fail(400, "이미지 정보가 없습니다.");
